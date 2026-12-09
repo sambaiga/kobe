@@ -1,0 +1,24 @@
+# Read by BuildKit next to docker/Dockerfile: keep the build context to what the image needs.
+.git
+.github
+.claude
+.venv
+.env
+.env.*
+.pytest_cache
+.ruff_cache
+.hypothesis
+.ipynb_checkpoints
+__pycache__
+*.py[cod]
+htmlcov
+.coverage
+coverage.xml
+tests
+notebooks
+paper
+data
+results
+docker
+config
+scripts

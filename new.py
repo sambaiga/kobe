@@ -27,14 +27,14 @@ PROFILES = ("library", "experiment")
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 TOKEN_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]*$")
 PRIVATE_MARKER = "# private-dependency-step"
+GIT_MARKER = "# private-dependency-git"
+# The slim image has no git, which a private git dependency needs in the build stage only.
+GIT_INSTALL = "RUN apt-get update && apt-get install -y --no-install-recommends git"
 # Tool caches and build artefacts that appear when a profile is linted or tested in place.
 IGNORED_PARTS = {
     "__pycache__", ".DS_Store", ".ruff_cache", ".pytest_cache", ".mypy_cache", ".hypothesis", ".venv", "htmlcov",
     ".coverage", "coverage.xml", "uv.lock",
 }  # fmt: skip
-# Stored without the leading dot, so that prek and pre-commit do not treat the profile as a nested project of
-# this repository; the generated project gets the real name.
-RENAMED_FILES = {"pre-commit-config.yaml": ".pre-commit-config.yaml"}
 
 SAMPLE_PACKAGE = "sample_package"
 SAMPLE_PROJECT = "sample-project"
@@ -97,7 +97,7 @@ def profile_files(profile: str, profiles_dir: Path = PROFILES_DIR) -> dict[Path,
         for source in sorted(folder.rglob("*")):
             relative = source.relative_to(folder)
             if source.is_file() and not IGNORED_PARTS.intersection(relative.parts) and source.suffix != ".pyc":
-                files[relative.with_name(RENAMED_FILES.get(relative.name, relative.name))] = source
+                files[relative] = source
     return files
 
 
@@ -127,24 +127,27 @@ def private_step(token: str, indent: str) -> str:
 
 
 def render(text: str, replacements: list[tuple[str, str]], private_token: str | None) -> str:
-    """Replace the sample names in a file and resolve the private-dependency marker.
+    """Replace the sample names in a file and resolve the private-dependency markers.
 
     Args:
         text: Content of one text file.
         replacements: Pairs of sample text and replacement, applied in order.
-        private_token: Secret name for the private-dependency step, or ``None`` to remove the marker.
+        private_token: Secret name for the private-dependency step, or ``None`` to remove the markers.
 
     Returns:
         The rendered text.
     """
     for sample, replacement in replacements:
         text = text.replace(sample, replacement)
-    if PRIVATE_MARKER not in text:
+    if PRIVATE_MARKER not in text and GIT_MARKER not in text:
         return text
     lines = []
     for line in text.split("\n"):
-        if line.strip() != PRIVATE_MARKER:
+        marker = line.strip()
+        if marker not in (PRIVATE_MARKER, GIT_MARKER):
             lines.append(line)
+        elif private_token and marker == GIT_MARKER:
+            lines.append(GIT_INSTALL)
         elif private_token:
             lines.append(private_step(private_token, line[: len(line) - len(line.lstrip())]))
     return "\n".join(lines)

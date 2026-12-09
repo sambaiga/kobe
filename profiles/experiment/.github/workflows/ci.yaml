@@ -30,10 +30,10 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
-      # prek runs the commit-stage hooks of .pre-commit-config.yaml. The ty, docstrings and deptry hooks run
+      # prek runs the commit-stage hooks of config/pre-commit.yaml. The ty, docstrings and deptry hooks run
       # in the test job below, after a full sync. no-commit-to-branch guards local commits only.
       - name: Run the hooks
-        run: uvx prek run --all-files
+        run: uvx prek run -c config/pre-commit.yaml --all-files
         env:
           SKIP: no-commit-to-branch
 

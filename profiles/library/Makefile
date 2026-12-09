@@ -1,13 +1,13 @@
-.PHONY: help sync hooks lint fmt typecheck test deps check
+.PHONY: help sync hooks lint fmt typecheck test deps docker-build check
 
 help:  ## Show the targets
-	@grep -E '^[a-z]+:.*##' Makefile | sed 's/:.*##/\t/'
+	@grep -E '^[a-z-]+:.*##' Makefile | sed 's/:.*##/\t/'
 
 sync:  ## Install the locked environment (run `uv sync` once to create uv.lock)
 	uv sync --locked
 
 hooks:  ## Install the git hooks with prek
-	uv run prek install --install-hooks --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
+	uv run prek install -c config/pre-commit.yaml --install-hooks --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 
 lint:  ## Ruff check and format check
 	uv run ruff check . --no-fix
@@ -25,5 +25,8 @@ test:  ## Run the tests with coverage
 
 deps:  ## Unused and missing dependencies
 	uv run deptry .
+
+docker-build:  ## Build the lightweight image (docker/Dockerfile)
+	docker build $(DOCKER_FLAGS) -f docker/Dockerfile -t sample-project .
 
 check: lint typecheck deps test  ## Everything CI runs

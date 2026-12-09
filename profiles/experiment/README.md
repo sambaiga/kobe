@@ -6,8 +6,10 @@ A sample project.
 
 ```bash
 uv sync                 # creates uv.lock the first time: commit it
-make hooks              # git hooks, run by prek (or pre-commit)
+make hooks              # git hooks, run by prek; settings in config/
 make check              # ruff, ty, deptry, the layering contract and the tests
+make docker-build       # a small image from docker/Dockerfile
+make docker-run         # run it: data/ read-only, results/ written to the host
 git switch -c feat/start # main is guarded: commit on a branch and open a pull request
 make run                # score every condition and write results/scores.csv
 ```
@@ -20,4 +22,4 @@ make run                # score every condition and write results/scores.csv
 - `data/`, `notebooks/`, `paper/`: inputs, exploration and the write-up. Notebooks orchestrate and define no functions;
   everything they call lives in `sample_package/` with a test. `results/` is regenerated and is not committed.
 
-Read `CLAUDE.md` for the working rules. Heavy runs go to the server, one job at a time on a laptop.
+Read `.claude/CLAUDE.md` for the working rules. Heavy runs go to the server, one job at a time on a laptop.
