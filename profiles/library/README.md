@@ -6,8 +6,9 @@ A sample project.
 
 ```bash
 uv sync                 # creates uv.lock the first time: commit it
-make hooks              # git hooks, run by prek (or pre-commit)
+make hooks              # git hooks, run by prek; settings in config/
 make check              # ruff, ty, deptry and the tests
+make docker-build       # a small image from docker/Dockerfile
 git switch -c feat/start # main is guarded: commit on a branch and open a pull request
 ```
 
@@ -18,7 +19,7 @@ git switch -c feat/start # main is guarded: commit on a branch and open a pull r
 - `scripts/`: small command-line helpers (`check_docstrings.py` is a hook).
 - `.github/workflows/`: CI, security and the PyPI release (tags `v*`, trusted publishing).
 
-Read `CLAUDE.md` for the working rules.
+Read `.claude/CLAUDE.md` for the working rules.
 
 ## Release
 

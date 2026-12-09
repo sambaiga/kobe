@@ -116,7 +116,7 @@ skips = ["B101"]
 
 [tool.codespell]
 skip = "*.ipynb,*.csv,*.json,uv.lock"
-ignore-words = "codespell.ignore"
+ignore-words-list = "te,tr"
 
 [tool.commitizen]
 name = "cz_conventional_commits"

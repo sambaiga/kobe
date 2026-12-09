@@ -71,11 +71,32 @@ jobs:
         if: matrix.profile == 'experiment'
         working-directory: ${{ runner.temp }}/demo-project
         run: uv run lint-imports
+      - name: Build its image
+        working-directory: ${{ runner.temp }}/demo-project
+        run: docker build -f docker/Dockerfile -t demo-project .
+      - name: Run its image
+        working-directory: ${{ runner.temp }}/demo-project
+        run: docker run --rm demo-project
+      - name: Run the experiment through Compose
+        if: matrix.profile == 'experiment'
+        working-directory: ${{ runner.temp }}/demo-project
+        run: |
+          make docker-run
+          test -s results/scores.csv
+      - name: Build the image of a project with a private dependency, with a placeholder token
+        env:
+          PROFILE: ${{ matrix.profile }}
+          PLACEHOLDER: not-a-real-token
+        run: |
+          uv run --no-project python new.py private-project --profile "$PROFILE" --private-token SOME_TOKEN --dest "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/private-project"
+          uv lock
+          make docker-build DOCKER_FLAGS="--secret id=token,env=PLACEHOLDER"
       - name: Run its hooks
         working-directory: ${{ runner.temp }}/demo-project
         run: |
           git add .
-          uvx prek run --all-files
-          uvx prek run --all-files --hook-stage pre-push
+          uvx prek run -c config/pre-commit.yaml --all-files
+          uvx prek run -c config/pre-commit.yaml --all-files --hook-stage pre-push
         env:
           SKIP: no-commit-to-branch,ty,deptry

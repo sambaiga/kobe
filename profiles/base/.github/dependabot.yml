@@ -14,3 +14,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build

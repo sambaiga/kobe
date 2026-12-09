@@ -1,0 +1,10 @@
+# Run the experiment in the image: `make docker-run`. Data is read-only; results land in ./results on the host.
+services:
+  run:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: sample-project
+    volumes:
+      - ../data:/app/data:ro
+      - ../results:/app/results

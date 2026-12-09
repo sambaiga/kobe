@@ -62,7 +62,13 @@ def test_a_generated_project_has_no_sample_names_left(profile, tmp_path):
         assert "sample_package" not in path.parts
         if path.is_file():
             text = path.read_text(encoding="utf-8")
-            for sample in (new.SAMPLE_PACKAGE, new.SAMPLE_PROJECT, new.SAMPLE_OWNER, new.PRIVATE_MARKER):
+            for sample in (
+                new.SAMPLE_PACKAGE,
+                new.SAMPLE_PROJECT,
+                new.SAMPLE_OWNER,
+                new.PRIVATE_MARKER,
+                new.GIT_MARKER,
+            ):
                 assert sample not in text, f"{sample} left in {path}"
 
 
@@ -92,6 +98,14 @@ def test_the_private_token_reaches_the_workflows_only_when_given(tmp_path):
         assert "secrets.MY_TOKEN" in (private / ".github" / "workflows" / name).read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("profile", new.PROFILES)
+def test_git_is_installed_in_the_image_only_for_a_private_dependency(profile, tmp_path):
+    plain = new.generate("demo-a", profile, tmp_path, init_git=False)
+    private = new.generate("demo-b", profile, tmp_path, private_token="MY_TOKEN", init_git=False)
+    assert new.GIT_INSTALL not in (plain / "docker" / "Dockerfile").read_text(encoding="utf-8")
+    assert new.GIT_INSTALL in (private / "docker" / "Dockerfile").read_text(encoding="utf-8")
+
+
 def test_an_existing_folder_is_never_overwritten(tmp_path):
     new.generate("demo-a", "library", tmp_path, init_git=False)
     with pytest.raises(FileExistsError):
@@ -109,12 +123,21 @@ def test_git_is_initialised_on_main(tmp_path):
 
 
 @pytest.mark.parametrize("profile", new.PROFILES)
-def test_the_hook_config_is_stored_without_its_dot_and_generated_with_it(profile, tmp_path):
-    assert Path("pre-commit-config.yaml") not in new.profile_files(profile)
-    assert Path(".pre-commit-config.yaml") in new.profile_files(profile)
+def test_configuration_lives_in_folders_and_the_root_stays_small(profile, tmp_path):
     project = new.generate("demo-study", profile, tmp_path, init_git=False)
-    assert (project / ".pre-commit-config.yaml").is_file()
-    assert not (project / "pre-commit-config.yaml").exists()
+    for path in ("config/pre-commit.yaml", "config/secrets.baseline", ".claude/CLAUDE.md", "docker/Dockerfile",
+                 "docker/Dockerfile.dockerignore"):  # fmt: skip
+        assert (project / path).is_file(), path
+    for moved in (".pre-commit-config.yaml", ".secrets.baseline", "CLAUDE.md", "codespell.ignore", "Dockerfile"):
+        assert not (project / moved).exists(), moved
+    root_files = {path.name for path in project.iterdir() if path.is_file()}
+    assert root_files <= {".editorconfig", ".gitignore", ".python-version", "LICENSE", "Makefile", "README.md",
+                          "pyproject.toml"}  # fmt: skip
+
+
+def test_only_the_experiment_has_a_compose_file(tmp_path):
+    assert Path("docker/compose.yaml") in new.profile_files("experiment")
+    assert Path("docker/compose.yaml") not in new.profile_files("library")
 
 
 def test_tool_caches_and_artefacts_in_a_profile_folder_are_not_copied(tmp_path):
